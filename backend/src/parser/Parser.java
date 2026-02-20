@@ -7,8 +7,10 @@ import lexer.*;
 import java.util.*;
 
 public class Parser {
-    // tokens are the full list of tokens and position represent which token we are currently at
-    // to get the current value of the token at that positon i have used currentToken.
+    // tokens are the full list of tokens and position represent which token we are
+    // currently at
+    // to get the current value of the token at that positon i have used
+    // currentToken.
     private List<Token> tokens;
     private int position;
     private Token currentToken;
@@ -27,9 +29,20 @@ public class Parser {
         }
     }
 
+    // peek lets us look ahead in future token without moving the current pointer
+    // this is the way to distinguish between the expresion x+5 and assignment x =
+    // 10
+    private Token peek(int distance) {
+        int target = position + distance;
+        if (target >= tokens.size())
+            return tokens.get(tokens.size() - 1);
+        return tokens.get(target);
+    }
 
-    // it check the current token is what it should be like suppose if there is semicolon mistake
-    // it will throw the error Expected semicolon here and tell you what is missing from there
+    // it check the current token is what it should be like suppose if there is
+    // semicolon mistake
+    // it will throw the error Expected semicolon here and tell you what is missing
+    // from there
     private void expect(TokenType type) {
         if (currentToken.getTokenType() != type) {
             throw new RuntimeException("Expected " + type + " but got " + currentToken.getTokenType() +
@@ -38,8 +51,9 @@ public class Parser {
         advance();
     }
 
-
-    // it will keep asking for the statments until we reach EOF and then wrap every thing into the ProgramNode that was created back in AST that represent the entire code file
+    // it will keep asking for the statments until we reach EOF and then wrap every
+    // thing into the ProgramNode that was created back in AST that represent the
+    // entire code file
     public ASTNode.ProgramNode parse() {
         List<ASTNode> statements = new ArrayList<>();
 
@@ -50,8 +64,20 @@ public class Parser {
         return new ASTNode.ProgramNode(statements);
     }
 
+    // this will handle the updating of a existing variable
+    // we reuse the variable deceleration node because the bytecode for storing a value is the
+    // same whether it is the first time or an update
+    private ASTNode parseAssignment() {
+        String name = currentToken.getValue();
+        expect(TokenType.IDENTIFIER);
+        expect(TokenType.ASSIGN);
+        ASTNode value = parseExpression();
+        // Reuse VariableDeclarationNode for assignment
+        return new ASTNode.VariableDeclarationNode(name, value);
+    }
 
-    //  it will checks the currentToken and the accordingly will decide which rule to follow 
+    // it will checks the currentToken and the accordingly will decide which rule to
+    // follow
     private ASTNode parseStatement() {
         switch (currentToken.getTokenType()) {
             case MAKE:
@@ -71,11 +97,17 @@ public class Parser {
             case READ:
                 return parseRead();
             default:
+                // check if it is an assignment
+                if (currentToken.getTokenType() == TokenType.IDENTIFIER &&
+                        peek(1).getTokenType() == TokenType.ASSIGN) {
+                    return parseAssignment();
+                }
                 return parseExpression();
         }
     }
 
-    // handles the MAKE keyword , it expects the keyword then a name, then an equal sign, and finally a  some value  assigned to it
+    // handles the MAKE keyword , it expects the keyword then a name, then an equal
+    // sign, and finally a some value assigned to it
     private ASTNode parseVariableDeclaration() {
         expect(TokenType.MAKE);
         String name = currentToken.getValue();
@@ -84,7 +116,6 @@ public class Parser {
         ASTNode value = parseExpression();
         return new ASTNode.VariableDeclarationNode(name, value);
     }
-
 
     // it will capture the function name , parameters and the body of the function.
     private ASTNode parseFunctionDefinition() {
@@ -116,7 +147,7 @@ public class Parser {
         return new ASTNode.FunctionNode(name, parameters, body);
     }
 
-    //  this will handles the main block of our programming language
+    // this will handles the main block of our programming language
     private ASTNode parseMainFunction() {
         expect(TokenType.MAIN);
         expect(TokenType.LPAREN);
@@ -132,8 +163,7 @@ public class Parser {
         return new ASTNode.FunctionNode("main", new ArrayList<>(), body);
     }
 
-
-    // check and otherwise keywords captures their block of code withing them 
+    // check and otherwise keywords captures their block of code withing them
     // the true block and for the false block
     private ASTNode parseIfStatement() {
         expect(TokenType.CHECK);
@@ -162,9 +192,9 @@ public class Parser {
         return new ASTNode.IfNode(condition, thenBranch, elseBranch);
     }
 
-
-    // it will look for three conditions inside the repeat logic this repeat is same as for loop 
-    // in other programming language 
+    // it will look for three conditions inside the repeat logic this repeat is same
+    // as for loop
+    // in other programming language
     private ASTNode parseLoop() {
         expect(TokenType.REPEAT);
         expect(TokenType.LPAREN);
@@ -177,7 +207,6 @@ public class Parser {
 
         expect(TokenType.COMMA);
 
-    
         ASTNode condition = parseExpression();
 
         expect(TokenType.COMMA);
@@ -209,8 +238,10 @@ public class Parser {
         return new ASTNode.ReturnNode(value);
     }
 
-    // write and read functions collect arguments to interact with the console and then 
-    // they look for a left parenthesis collect a list of expression separated by commas
+    // write and read functions collect arguments to interact with the console and
+    // then
+    // they look for a left parenthesis collect a list of expression separated by
+    // commas
     // and then expect a closing paranthesis
     private ASTNode parseWrite() {
         expect(TokenType.WRITE);
@@ -226,7 +257,7 @@ public class Parser {
         }
 
         expect(TokenType.RPAREN);
-        // write is a standard function call in the tree as well 
+        // write is a standard function call in the tree as well
         return new ASTNode.FunctionCallNode("write", arguments);
     }
 
@@ -246,13 +277,13 @@ public class Parser {
         return new ASTNode.FunctionCallNode("read", arguments);
     }
 
-    // the logic for maths 
+    // the logic for maths
     // starts with the lowest precedence (OR) and then go to the other operator
     private ASTNode parseExpression() {
         return parseLogicalOr();
     }
 
-    //  logical OR have the lowest priority.
+    // logical OR have the lowest priority.
     private ASTNode parseLogicalOr() {
         ASTNode left = parseLogicalAnd();
 
@@ -267,7 +298,8 @@ public class Parser {
         return left;
     }
 
-    // this is for logical AND and same goes ahead this also then moves to the next precedence
+    // this is for logical AND and same goes ahead this also then moves to the next
+    // precedence
     private ASTNode parseLogicalAnd() {
         ASTNode left = parseEquality();
 
@@ -300,7 +332,8 @@ public class Parser {
         ASTNode left = parseTerm();
 
         while (currentToken.getTokenType() == TokenType.LESS || currentToken.getTokenType() == TokenType.GREATER ||
-                currentToken.getTokenType() == TokenType.LESS_EQUAL || currentToken.getTokenType() == TokenType.GREATER_EQUAL) {
+                currentToken.getTokenType() == TokenType.LESS_EQUAL
+                || currentToken.getTokenType() == TokenType.GREATER_EQUAL) {
             String op = currentToken.getValue();
             advance();
             ASTNode right = parseTerm();
@@ -358,7 +391,7 @@ public class Parser {
             return new ASTNode.StringNode(value);
         }
 
-        // convert  true/false to 1/0 
+        // convert true/false to 1/0
         if (currentToken.getTokenType() == TokenType.TRUE) {
             advance();
             return new ASTNode.NumberNode(1);
@@ -374,8 +407,8 @@ public class Parser {
             String name = currentToken.getValue();
             advance();
 
-            // to know that a function call is there we see that if a identifer is followe 
-            // by opening paranthesis "(" the it is a function call that is written in the 
+            // to know that a function call is there we see that if a identifer is followe
+            // by opening paranthesis "(" the it is a function call that is written in the
             // source code.
             if (currentToken.getTokenType() == TokenType.LPAREN) {
                 advance();
@@ -397,7 +430,7 @@ public class Parser {
             return new ASTNode.IdentifierNode(name);
         }
 
-        //  array  creation  [1, 2, 3]
+        // array creation [1, 2, 3]
         if (currentToken.getTokenType() == TokenType.LBRACKET) {
             advance();
             List<ASTNode> elements = new ArrayList<>();
@@ -414,8 +447,9 @@ public class Parser {
             return new ASTNode.ArrayNode(elements);
         }
 
-        // '(' also means we have a nested expression that is there in the source code 
-        // we can resolve this expression by parseExpression so we will go back to the parseExpression
+        // '(' also means we have a nested expression that is there in the source code
+        // we can resolve this expression by parseExpression so we will go back to the
+        // parseExpression
         if (currentToken.getTokenType() == TokenType.LPAREN) {
             advance();
             ASTNode expr = parseExpression();
@@ -423,8 +457,8 @@ public class Parser {
             return expr;
         }
 
-
-        // if nothing matched means the user have written some thing wrong in the source code 
+        // if nothing matched means the user have written some thing wrong in the source
+        // code
         // that is not the syntax or our programming language so the compiler does not
         // understand it and we need to return an error.
         throw new RuntimeException("Unexpected token: " + currentToken.getTokenType());
