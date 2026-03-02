@@ -15,7 +15,7 @@ import java.util.*;
 public class CompilerServer {
     private static final int PORT = 8080;
     private static final Gson gson = new Gson();
-    
+
     public static void main(String[] args) {
         try {
             start();
@@ -26,19 +26,19 @@ public class CompilerServer {
 
     public static void start() throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
-        
+
         // Setup endpoints
         server.createContext("/compile", new CompileHandler());
         server.createContext("/health", (exchange) -> {
             setCorsHeaders(exchange);
             sendResponse(exchange, 200, "{\"status\": \"ready\"}");
         });
-        
-        server.setExecutor(null); 
+
+        server.setExecutor(null);
         server.start();
         System.out.println("SimpleScript API is live on port " + PORT);
     }
-    
+
     static class CompileHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
@@ -49,12 +49,12 @@ public class CompilerServer {
                 exchange.sendResponseHeaders(204, -1);
                 return;
             }
-            
+
             if (!exchange.getRequestMethod().equalsIgnoreCase("POST")) {
                 sendResponse(exchange, 405, "{\"error\": \"Only POST allowed\"}");
                 return;
             }
-            
+
             try {
                 // Get the code from the request body
                 String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
@@ -65,39 +65,59 @@ public class CompilerServer {
                     sendResponse(exchange, 400, "{\"error\": \"No code provided\"}");
                     return;
                 }
-                
+
                 // Run the compiler pipeline
                 Map<String, Object> result = processCompilation(sourceCode);
                 sendResponse(exchange, 200, gson.toJson(result));
-                
+
             } catch (Exception e) {
                 sendResponse(exchange, 500, "{\"success\": false, \"error\": \"" + e.getMessage() + "\"}");
             }
         }
-        
+
         private Map<String, Object> processCompilation(String code) {
             Map<String, Object> response = new HashMap<>();
             try {
-                // 1. Lexer
+                // Lexer
                 Lexer lexer = new Lexer(code);
                 List<Token> tokens = lexer.tokenize();
-                
-                // 2. Parser
+
+                // Convert tokens to JSON
+                List<Map<String, Object>> tokenList = new ArrayList<>();
+                for (Token t : tokens) {
+                    Map<String, Object> tokenData = new HashMap<>();
+                    tokenData.put("type", t.getTokenType().toString());
+                    tokenData.put("value", t.getValue());
+                    tokenData.put("line", t.getLine());
+                    tokenData.put("column", t.getColumn());
+                    tokenList.add(tokenData);
+                }
+
+                // Parser
                 Parser parser = new Parser(tokens);
                 ASTNode.ProgramNode ast = parser.parse();
-                
-                // 3. Generator
+
+                // Generator
                 BytecodeGenerator gen = new BytecodeGenerator();
                 List<Instruction> bytecode = gen.generate(ast);
-                
-                // 4. VM Execution
+
+                // Convert bytecode to strings
+                List<String> bytecodeStr = new ArrayList<>();
+                for (Instruction inst : bytecode) {
+                    bytecodeStr.add(inst.toString());
+                }
+
+                // VM Execution
                 VirtualMachine vm = new VirtualMachine(bytecode);
                 List<String> output = vm.execute();
-                
+
+                // Return ALL phases
                 response.put("success", true);
+                response.put("tokens", tokenList);
+                response.put("ast", ast.toJSON());
+                response.put("bytecode", bytecodeStr);
                 response.put("output", output);
-                response.put("bytecodeSize", bytecode.size());
-                
+
             } catch (Exception e) {
                 response.put("success", false);
                 response.put("error", e.getMessage());
@@ -111,7 +131,7 @@ public class CompilerServer {
         exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "POST, GET, OPTIONS");
         exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type");
     }
-    
+
     private static void sendResponse(HttpExchange exchange, int code, String resp) throws IOException {
         exchange.getResponseHeaders().set("Content-Type", "application/json");
         byte[] bytes = resp.getBytes(StandardCharsets.UTF_8);
