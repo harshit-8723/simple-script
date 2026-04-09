@@ -1,1 +1,158 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body, #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  body {
+    background-color: #020617;
+    color: #e2e8f0;
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #0f172a;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply bg-slate-900 border border-slate-800 rounded-lg overflow-hidden;
+  }
+
+  .panel-header {
+    @apply flex items-center justify-between px-4 py-2.5 bg-slate-800/60 border-b border-slate-700/60;
+  }
+
+  .panel-title {
+    @apply text-xs font-semibold text-slate-400 uppercase tracking-widest;
+  }
+
+  .btn {
+    @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-emerald-500/50;
+  }
+
+  .btn-primary {
+    @apply btn bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-900/40;
+  }
+
+  .btn-ghost {
+    @apply btn bg-slate-700/50 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-600/50;
+  }
+
+  .btn-danger {
+    @apply btn bg-red-900/40 hover:bg-red-800/60 text-red-400 hover:text-red-300 border border-red-800/40;
+  }
+
+  .tab-button {
+    @apply relative flex items-center gap-2 px-4 py-3 text-sm font-medium transition-all duration-200 cursor-pointer select-none;
+  }
+
+  .tab-button.active {
+    @apply text-emerald-400 bg-slate-800/80;
+  }
+
+  .tab-button:not(.active) {
+    @apply text-slate-500 hover:text-slate-300 hover:bg-slate-800/40;
+  }
+
+  .token-badge {
+    @apply inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-semibold;
+  }
+
+  .code-line {
+    @apply flex font-mono text-sm;
+  }
+
+  .line-number {
+    @apply select-none text-slate-600 text-right pr-4 min-w-[3rem];
+  }
+
+  .tree-node {
+    @apply flex flex-col;
+  }
+
+  .tree-node-header {
+    @apply flex items-center gap-1.5 px-2 py-1 rounded-md cursor-pointer hover:bg-slate-700/50 transition-colors text-sm;
+  }
+
+  .tree-connector {
+    @apply border-l-2 border-slate-700/60 ml-3 pl-4;
+  }
+
+  .glow-emerald {
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
+  }
+
+  .bg-grid-pattern {
+    background-image: 
+      linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .gradient-run-btn {
+    background: linear-gradient(135deg, #059669 0%, #10b981 50%, #34d399 100%);
+    background-size: 200% 200%;
+    animation: gradient-shift 3s ease infinite;
+  }
+
+  @keyframes gradient-shift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  .resize-handle {
+    @apply bg-transparent hover:bg-emerald-500/30 transition-colors cursor-col-resize w-1.5 flex-shrink-0;
+  }
+
+  .resize-handle-h {
+    @apply bg-transparent hover:bg-emerald-500/30 transition-colors cursor-row-resize h-1.5 flex-shrink-0;
+  }
+}
+
+/* Monaco editor overrides */
+.monaco-editor {
+  background-color: transparent !important;
+}
+
+.monaco-editor .margin {
+  background-color: transparent !important;
+}
+
+/* Animation helpers */
+.animate-in {
+  animation: slide-in 0.2s ease-out;
+}
+
+@keyframes slide-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}

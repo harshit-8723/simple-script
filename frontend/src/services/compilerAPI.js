@@ -1,11 +1,19 @@
-const API_URL = 'http://localhost:8080';
+const BASE_URL = 'http://localhost:8080';
 
 export async function compileCode(code) {
-  const response = await fetch(`${API_URL}/compile`, {
+  const response = await fetch(`${BASE_URL}/compile`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+    },
     body: JSON.stringify({ code }),
   });
-  if (!response.ok) throw new Error(`Server Error: ${response.status}`);
-  return await response.json();
+
+  if (!response.ok) {
+    const errorText = await response.text().catch(() => 'Unknown error');
+    throw new Error(`Server error ${response.status}: ${errorText}`);
+  }
+
+  const data = await response.json();
+  return data;
 }
