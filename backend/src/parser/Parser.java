@@ -126,11 +126,17 @@ public class Parser {
 
         List<String> parameters = new ArrayList<>();
         if (currentToken.getTokenType() != TokenType.RPAREN) {
+            if (currentToken.getTokenType() == TokenType.MAKE) {
+                advance();
+            }
             parameters.add(currentToken.getValue());
             expect(TokenType.IDENTIFIER);
 
             while (currentToken.getTokenType() == TokenType.COMMA) {
                 advance();
+                if (currentToken.getTokenType() == TokenType.MAKE) {
+                    advance();
+                }
                 parameters.add(currentToken.getValue());
                 expect(TokenType.IDENTIFIER);
             }
@@ -199,6 +205,10 @@ public class Parser {
         expect(TokenType.REPEAT);
         expect(TokenType.LPAREN);
 
+        if (currentToken.getTokenType() == TokenType.MAKE) {
+            advance();
+        }
+
         String varName = currentToken.getValue();
         expect(TokenType.IDENTIFIER);
         expect(TokenType.ASSIGN);
@@ -210,6 +220,10 @@ public class Parser {
         ASTNode condition = parseExpression();
 
         expect(TokenType.COMMA);
+
+        if (currentToken.getTokenType() == TokenType.MAKE) {
+            advance();
+        }
 
         String incVar = currentToken.getValue();
         expect(TokenType.IDENTIFIER);

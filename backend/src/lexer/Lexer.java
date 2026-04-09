@@ -2,26 +2,24 @@ package lexer;
 
 /**
  * LEXER
- * 
- * this is the first phase lexical analysis on source code.
+ * * this is the first phase lexical analysis on source code.
  * It scans char by char and extracts each tokens.
  * Tokens are the smallest meaningful units like keywords, numbers, operators etc.
- * 
- * eg: "make x = 10" becomes tokens: [MAKE, IDENTIFIER(x), ASSIGN, NUMBER(10)]
+ * * eg: "make x = 10" becomes tokens: [MAKE, IDENTIFIER(x), ASSIGN, NUMBER(10)]
  */
 
 import java.util.*;
+import java.util.regex.*;
 
 public class Lexer {
-    private String source; // the source code
-    private int position; // pointer to track position of char
+    private String source;
     private int line;
     private int column;
-    private char currentChar; // current char at the position
     private List<Token> tokens;
 
     // map for checking whether a token is a command or a variable
     private static final Map<String, TokenType> KEYWORDS = new HashMap<>();
+    private static final Map<String, TokenType> SYMBOLS = new HashMap<>();
 
     static {
         KEYWORDS.put("make", TokenType.MAKE);
@@ -35,106 +33,49 @@ public class Lexer {
         KEYWORDS.put("write", TokenType.WRITE);
         KEYWORDS.put("true", TokenType.TRUE);
         KEYWORDS.put("false", TokenType.FALSE);
+
+        SYMBOLS.put("+", TokenType.PLUS);
+        SYMBOLS.put("-", TokenType.MINUS);
+        SYMBOLS.put("*", TokenType.MULTIPLY);
+        SYMBOLS.put("/", TokenType.DIVIDE);
+        SYMBOLS.put("%", TokenType.MODULO);
+        SYMBOLS.put("=", TokenType.ASSIGN);
+        SYMBOLS.put("==", TokenType.EQUAL);
+        SYMBOLS.put("!=", TokenType.NOT_EQUAL);
+        SYMBOLS.put("!", TokenType.NOT);
+        SYMBOLS.put("<", TokenType.LESS);
+        SYMBOLS.put(">", TokenType.GREATER);
+        SYMBOLS.put("<=", TokenType.LESS_EQUAL);
+        SYMBOLS.put(">=", TokenType.GREATER_EQUAL);
+        SYMBOLS.put("&&", TokenType.AND);
+        SYMBOLS.put("||", TokenType.OR);
+        SYMBOLS.put("(", TokenType.LPAREN);
+        SYMBOLS.put(")", TokenType.RPAREN);
+        SYMBOLS.put("[", TokenType.LBRACKET);
+        SYMBOLS.put("]", TokenType.RBRACKET);
+        SYMBOLS.put("{", TokenType.LBRACE);
+        SYMBOLS.put("}", TokenType.RBRACE);
+        SYMBOLS.put(",", TokenType.COMMA);
+        SYMBOLS.put(".", TokenType.DOT);
     }
+
+    private static final Pattern TOKEN_PATTERN = Pattern.compile(
+        "(?<COMMENT>//[^\\n]*)" +
+        "|(?<STRING>\"[^\"]*\")" +
+        "|(?<NUMBER>\\d+(\\.\\d+)?(?![a-zA-Z_]))" +
+        "|(?<IDENTIFIER>[a-zA-Z_][a-zA-Z0-9_]*)" +
+        "|(?<OPERATOR>==|!=|<=|>=|&&|\\|\\||[+\\-*/%=!<>])" +
+        "|(?<DELIMITER>[()\\[\\]{},.])" +
+        "|(?<WHITESPACE>\\s+)" +
+        "|(?<INVALID>.)"
+    );
 
     public Lexer(String source) {
         this.source = source;
         // assigning default values
-        this.position = 0;
         this.line = 1;
         this.column = 1;
-        this.currentChar = source.length() > 0 ? source.charAt(0) : '\0';
         this.tokens = new ArrayList<>();
-    }
-
-    // this function will move the pointer forward
-    private void movePointer() {
-        position++;
-        column++;
-        if (position < source.length()) {
-            currentChar = source.charAt(position); // got the character at the position
-            // if the character is '\n' move to the next line column 1
-            if (currentChar == '\n') {
-                line++;
-                column = 1;
-            }
-        } else {
-            currentChar = '\0';
-        }
-    }
-
-    // skips whitespaces, new line or null
-    private void skipWhitespace() {
-        while (currentChar != '\0' && Character.isWhitespace(currentChar) && currentChar != '\n') {
-            movePointer();
-        }
-    }
-
-    // peek the next character without moving the pointer
-    // to make sure that there is a difference between = and ==
-    // offset: represents how far ahead to see in the source code
-    private char seeNextChar(int offset) {
-        int pos = position + offset;
-        return pos < source.length() ? source.charAt(pos) : '\0';
-    }
-
-    // skips the comments if they exist
-    private void skipComment() {
-        if (currentChar == '/' && seeNextChar(1) == '/') {
-            // until we reach the end of comments
-            while (currentChar != '\0' && currentChar != '\n') {
-                movePointer();
-            }
-        }
-    }
-
-    // makes the full number integers and decimals 
-    private Token makeNumber() {
-        int startCol = column;
-        StringBuilder num = new StringBuilder();
-        
-        while (currentChar != '\0' && (Character.isDigit(currentChar) || currentChar == '.')) {
-            num.append(currentChar);
-            movePointer();
-        }
-        
-        return new Token(TokenType.NUMBER, num.toString(), line, startCol);
-    }
-
-    // making the string we will consider every thing between the quotes as string 
-    private Token makeString() {
-        int startCol = column;
-        StringBuilder str = new StringBuilder();
-        movePointer(); // we will skip the opening quotation
-
-        while (currentChar != '\0' && currentChar != '"') {
-            str.append(currentChar);
-            movePointer();
-        }
-
-        if (currentChar == '"') {
-            movePointer(); // skipping the closing quotation
-        }
-
-        return new Token(TokenType.STRING, str.toString(), line, startCol);
-    }
-
-    // makes identifiers , variable names and checks if they are keywords
-    private Token makeIdentifier() {
-        int startCol = column;
-        StringBuilder id = new StringBuilder();
-
-        // keep reading till we get letters, digits or underscore
-        while (currentChar != '\0' && (Character.isLetterOrDigit(currentChar) || currentChar == '_')) {
-            id.append(currentChar);
-            movePointer();
-        }
-
-        String value = id.toString();
-        // check if this identifier is actually a keyword
-        TokenType type = KEYWORDS.getOrDefault(value, TokenType.IDENTIFIER);
-
-        return new Token(type, value, line, startCol);
     }
 
     /**
@@ -142,155 +83,40 @@ public class Lexer {
      * it will scan the entire code and create the tokens
      */
     public List<Token> tokenize() {
-        while (currentChar != '\0') {
-            skipWhitespace();
+        Matcher matcher = TOKEN_PATTERN.matcher(source);
 
-            if (currentChar == '\0')
-                break;
+        while (matcher.find()) {
+            String match = matcher.group();
+            int currentLine = line;
+            int currentCol = column;
 
-            // skipping  comments // 
-            if (currentChar == '/' && seeNextChar(1) == '/') {
-                skipComment();
+            for (int i = 0; i < match.length(); i++) {
+                if (match.charAt(i) == '\n') {
+                    line++;
+                    column = 1;
+                } else {
+                    column++;
+                }
+            }
+
+            if (matcher.group("WHITESPACE") != null || matcher.group("COMMENT") != null) {
                 continue;
             }
 
-            // skipping newlines
-            if (currentChar == '\n') {
-                movePointer();
-                continue;
-            }
-
-            // if it starts with a digit then it will be a number
-            if (Character.isDigit(currentChar)) {
-                tokens.add(makeNumber());
-                continue;
-            }
-
-            // if it starts with a quote its string
-            if (currentChar == '"') {
-                tokens.add(makeString());
-                continue;
-            }
-
-            // if it starts with a letter or underscore so its identifier
-            if (Character.isLetter(currentChar) || currentChar == '_') {
-                tokens.add(makeIdentifier());
-                continue;
-            }
-
-            // handle all operators and delimiters, seperators
-            int startCol = column;
-            switch (currentChar) {
-                case '+':
-                    tokens.add(new Token(TokenType.PLUS, "+", line, startCol));
-                    movePointer();
-                    break;
-                case '-':
-                    tokens.add(new Token(TokenType.MINUS, "-", line, startCol));
-                    movePointer();
-                    break;
-                case '*':
-                    tokens.add(new Token(TokenType.MULTIPLY, "*", line, startCol));
-                    movePointer();
-                    break;
-                case '/':
-                    tokens.add(new Token(TokenType.DIVIDE, "/", line, startCol));
-                    movePointer();
-                    break;
-                case '%':
-                    tokens.add(new Token(TokenType.MODULO, "%", line, startCol));
-                    movePointer();
-                    break;
-                case '=':
-                    // check if  == or just =
-                    if (seeNextChar(1) == '=') {
-                        tokens.add(new Token(TokenType.EQUAL, "==", line, startCol));
-                        movePointer();
-                        movePointer();
-                    } else {
-                        tokens.add(new Token(TokenType.ASSIGN, "=", line, startCol));
-                        movePointer();
-                    }
-                    break;
-                case '!':
-                    if (seeNextChar(1) == '=') {
-                        tokens.add(new Token(TokenType.NOT_EQUAL, "!=", line, startCol));
-                        movePointer();
-                        movePointer();
-                    } else {
-                        tokens.add(new Token(TokenType.NOT, "!", line, startCol));
-                        movePointer();
-                    }
-                    break;
-                case '<':
-                    if (seeNextChar(1) == '=') {
-                        tokens.add(new Token(TokenType.LESS_EQUAL, "<=", line, startCol));
-                        movePointer();
-                        movePointer();
-                    } else {
-                        tokens.add(new Token(TokenType.LESS, "<", line, startCol));
-                        movePointer();
-                    }
-                    break;
-                case '>':
-                    if (seeNextChar(1) == '=') {
-                        tokens.add(new Token(TokenType.GREATER_EQUAL, ">=", line, startCol));
-                        movePointer();
-                        movePointer();
-                    } else {
-                        tokens.add(new Token(TokenType.GREATER, ">", line, startCol));
-                        movePointer();
-                    }
-                    break;
-                case '&':
-                    if (seeNextChar(1) == '&') {
-                        tokens.add(new Token(TokenType.AND, "&&", line, startCol));
-                        movePointer();
-                        movePointer();
-                    }
-                    break;
-                case '|':
-                    if (seeNextChar(1) == '|') {
-                        tokens.add(new Token(TokenType.OR, "||", line, startCol));
-                        movePointer();
-                        movePointer();
-                    }
-                    break;
-                case '(':
-                    tokens.add(new Token(TokenType.LPAREN, "(", line, startCol));
-                    movePointer();
-                    break;
-                case ')':
-                    tokens.add(new Token(TokenType.RPAREN, ")", line, startCol));
-                    movePointer();
-                    break;
-                case '[':
-                    tokens.add(new Token(TokenType.LBRACKET, "[", line, startCol));
-                    movePointer();
-                    break;
-                case ']':
-                    tokens.add(new Token(TokenType.RBRACKET, "]", line, startCol));
-                    movePointer();
-                    break;
-                case '{':
-                    tokens.add(new Token(TokenType.LBRACE, "{", line, startCol));
-                    movePointer();
-                    break;
-                case '}':
-                    tokens.add(new Token(TokenType.RBRACE, "}", line, startCol));
-                    movePointer();
-                    break;
-                case ',':
-                    tokens.add(new Token(TokenType.COMMA, ",", line, startCol));
-                    movePointer();
-                    break;
-                case '.':
-                    tokens.add(new Token(TokenType.DOT, ".", line, startCol));
-                    movePointer();
-                    break;
-                default:
-                    // if somethign is wrong throwing the error 
-                    throw new RuntimeException("Unexpected character: '" + currentChar + "' at line " + line + ", column " + column);
+            if (matcher.group("NUMBER") != null) {
+                tokens.add(new Token(TokenType.NUMBER, match, currentLine, currentCol));
+            } else if (matcher.group("STRING") != null) {
+                String strValue = match.substring(1, match.length() - 1);
+                tokens.add(new Token(TokenType.STRING, strValue, currentLine, currentCol));
+            } else if (matcher.group("IDENTIFIER") != null) {
+                TokenType type = KEYWORDS.getOrDefault(match, TokenType.IDENTIFIER);
+                tokens.add(new Token(type, match, currentLine, currentCol));
+            } else if (matcher.group("OPERATOR") != null || matcher.group("DELIMITER") != null) {
+                TokenType type = SYMBOLS.get(match);
+                tokens.add(new Token(type, match, currentLine, currentCol));
+            } else if (matcher.group("INVALID") != null) {
+                // if somethign is wrong throwing the error 
+                throw new RuntimeException("Unexpected character: '" + match + "' at line " + currentLine + ", column " + currentCol);
             }
         }
 
