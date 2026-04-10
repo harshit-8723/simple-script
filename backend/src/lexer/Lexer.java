@@ -62,7 +62,8 @@ public class Lexer {
     private static final Pattern TOKEN_PATTERN = Pattern.compile(
         "(?<COMMENT>//[^\\n]*)" +
         "|(?<STRING>\"[^\"]*\")" +
-        "|(?<NUMBER>\\d+(\\.\\d+)?(?![a-zA-Z_]))" +
+        "|(?<INVALIDNUMBER>\\d+(\\.\\d+)?[a-zA-Z_]+)" +
+        "|(?<NUMBER>\\d+(\\.\\d+)?)" +
         "|(?<IDENTIFIER>[a-zA-Z_][a-zA-Z0-9_]*)" +
         "|(?<OPERATOR>==|!=|<=|>=|&&|\\|\\||[+\\-*/%=!<>])" +
         "|(?<DELIMITER>[()\\[\\]{},.])" +
@@ -103,7 +104,9 @@ public class Lexer {
                 continue;
             }
 
-            if (matcher.group("NUMBER") != null) {
+            if (matcher.group("INVALIDNUMBER") != null) {
+                throw new RuntimeException("Invalid number format: '" + match + "' at line " + currentLine + ", column " + currentCol);
+            } else if (matcher.group("NUMBER") != null) {
                 tokens.add(new Token(TokenType.NUMBER, match, currentLine, currentCol));
             } else if (matcher.group("STRING") != null) {
                 String strValue = match.substring(1, match.length() - 1);

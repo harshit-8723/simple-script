@@ -46,7 +46,7 @@ public class Parser {
     private void expect(TokenType type) {
         if (currentToken.getTokenType() != type) {
             throw new RuntimeException("Expected " + type + " but got " + currentToken.getTokenType() +
-                    " at " + currentToken.getLine() + ":" + currentToken.getColumn());
+                    " at line " + currentToken.getLine() + ", column " + currentToken.getColumn());
         }
         advance();
     }
@@ -102,7 +102,12 @@ public class Parser {
                         peek(1).getTokenType() == TokenType.ASSIGN) {
                     return parseAssignment();
                 }
-                return parseExpression();
+                
+                ASTNode expr = parseExpression();
+                if (!(expr instanceof ASTNode.FunctionCallNode)) {
+                    throw new RuntimeException("Not a valid statement at line " + currentToken.getLine() + ", column " + currentToken.getColumn());
+                }
+                return expr;
         }
     }
 
@@ -475,6 +480,6 @@ public class Parser {
         // code
         // that is not the syntax or our programming language so the compiler does not
         // understand it and we need to return an error.
-        throw new RuntimeException("Unexpected token: " + currentToken.getTokenType());
+        throw new RuntimeException("Unexpected token: " + currentToken.getTokenType() + " ('" + currentToken.getValue() + "') at line " + currentToken.getLine() + ", column " + currentToken.getColumn());
     }
 }
