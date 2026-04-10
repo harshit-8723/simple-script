@@ -42,7 +42,7 @@ The compiler converts SimpleScript source code into platform-independent bytecod
 - Platform-independent bytecode execution
 - RESTful API for frontend integration
 - Interactive web interface built with React
-- Support for variables, arithmetic, conditionals, loops, and functions
+- Support for variables, arithmetic, conditionals, loops, and fully functioning custom functions
 - Comprehensive error reporting with line and column numbers
 
 ---
@@ -67,12 +67,13 @@ Source Code → Lexer → Parser → Code Generator → Virtual Machine → Outp
 
 ## Language Syntax
 
-### Variables
+### Variables (The `make` keyword is optional)
+
 
 ```
 make x = 10
 make name = "Hello"
-make pi = 3.14
+pi = 3.14
 ```
 
 ### Variable Reassignment
@@ -116,9 +117,13 @@ repeat (i = 0, i < 10, i = i + 1) {
 ### Functions
 
 ```
+define add(a, b) {
+    return a + b
+}
+
 main() {
-    make x = 5
-    write(x)
+    ans = add(5, 10)
+    write(ans)
 }
 ```
 
@@ -380,7 +385,7 @@ main() {
 
 ## Notes
 
-This is an educational compiler project demonstrating core compilation concepts. It supports essential language features including variables, control flow, and functions. Some advanced features like arrays and custom function calls are partially implemented.
+This is an educational compiler project demonstrating core compilation concepts with support for variables, control flow, loops, and custom functions. **Note:** The Virtual Machine uses a Global Memory Map for execution, meaning local variable scoping and recursion are not supported in version 1.0
 
 ---
 
