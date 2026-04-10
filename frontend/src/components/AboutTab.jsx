@@ -22,6 +22,16 @@ const EXAMPLES = [
     description: 'Repeat with a while loop',
     code: `main() {\n    make i = 0\n    repeat (i = 0, i < 3, i = i + 1) {\n        write("Count:", i)\n    }\n}`,
   },
+  {
+    title: 'Basic Function',
+    description: 'Define and call a custom function',
+    code: `define add(a, b) {\n    return a + b\n}\n\nmain() {\n    write("Starting calculation...")\n    result = add(10, 20)\n    write("Result is:", result)\n}`
+  },
+  {
+    title: 'Functions & Loops',
+    description: 'Call a custom function inside a loop',
+    code: `define getSquare(n) {\n    return n * n\n}\n\nmain() {\n    write("--- Square Calculator ---")\n    repeat(i = 1, i <= 3, i = i + 1) {\n        sq = getSquare(i)\n        write("Square of", i, "is:", sq)\n    }\n}`
+  }
 ];
 
 const SHORTCUTS = [
@@ -72,11 +82,10 @@ export default function AboutTab({ onLoadExample }) {
           <button
             key={id}
             onClick={() => setActiveSection(id)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-              activeSection === id
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${activeSection === id
                 ? 'bg-emerald-600/20 text-emerald-300'
                 : 'text-slate-500 hover:text-slate-300'
-            }`}
+              }`}
           >
             <Icon size={12} />
             {label}

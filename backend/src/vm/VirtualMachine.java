@@ -3,23 +3,33 @@ package vm;
 import code_generation.Instruction;
 import java.util.*;
 
-
 // vm acts as a mini cpu it uses a stack to perform math 
 public class VirtualMachine {
     private Stack<Object> stack;
+    private Stack<Integer> callStack; // keeps track of where to return after a function finishes
+    private Map<String, Integer> functionAddresses; // knows which line number each function starts at
     private Map<Integer, Object> memory;
     private List<Instruction> instructions;
-    private int pc; // program counter will tell the next instruction 
+    private int pc; // program counter will tell the next instruction
     private List<String> output;
     private Scanner scanner;
 
     public VirtualMachine(List<Instruction> instructions) {
         this.instructions = instructions;
         this.stack = new Stack<>();
+        this.callStack = new Stack<>();
+        this.functionAddresses = new HashMap<>();
         this.memory = new HashMap<>();
         this.pc = 0;
         this.output = new ArrayList<>();
         this.scanner = new Scanner(System.in);
+
+        // scan the bytecode before running to find where all the functions are located
+        for (int i = 0; i < instructions.size(); i++) {
+            if (instructions.get(i).getOpcode() == Instruction.OpCode.FUNC_START) {
+                functionAddresses.put((String) instructions.get(i).getOperand(), i);
+            }
+        }
     }
 
     public List<String> execute() {
@@ -34,7 +44,10 @@ public class VirtualMachine {
 
     private void executeInstruction(Instruction inst) {
         switch (inst.getOpcode()) {
-            
+
+            case FUNC_START:
+                // does nothing during execution, it is just a marker for the VM
+                break;
 
             case PUSH:
                 stack.push(inst.getOperand());
@@ -71,7 +84,7 @@ public class VirtualMachine {
             case SUB:
                 double subB = toDouble(stack.pop());
                 double subA = toDouble(stack.pop());
-                stack.push(subA - subB); 
+                stack.push(subA - subB);
                 break;
 
             case MUL:
@@ -91,9 +104,9 @@ public class VirtualMachine {
                 break;
 
             // the comparison will return 1.0 for true and 0.0 for false
-            // double value is used to prevent teh mis match in type 
-            // because we have already used the double for the arithmetic operation 
-            // to make it consistent across our vm we have used the decimal values 
+            // double value is used to prevent teh mis match in type
+            // because we have already used the double for the arithmetic operation
+            // to make it consistent across our vm we have used the decimal values
             case EQ:
                 stack.push(Objects.equals(stack.pop(), stack.pop()) ? 1.0 : 0.0);
                 break;
@@ -141,7 +154,7 @@ public class VirtualMachine {
 
             // controls flow
             case JMP:
-                // we have  subtract 1 because the while loop will increment it immediately after
+                // we have subtract 1 because the while loop will increment it immediately after
                 pc = (Integer) inst.getOperand() - 1;
                 break;
 
@@ -153,8 +166,29 @@ public class VirtualMachine {
                 }
                 break;
 
+            case CALL:
+                // save where we are right now
+                callStack.push(pc);
+                String funcName = (String) inst.getOperand();
+                if (functionAddresses.containsKey(funcName)) {
+                    // jump to the function
+                    pc = functionAddresses.get(funcName);
+                } else {
+                    throw new RuntimeException("Error: Function '" + funcName + "' is not defined.");
+                }
+                break;
+
+            case RET:
+                if (!callStack.isEmpty()) {
+                    // jump back to the caller
+                    pc = callStack.pop();
+                } else {
+                    pc = instructions.size(); // stop the program if returning from global
+                }
+                break;
+
             case PRINT:
-                // move the value from stack to the output 
+                // move the value from stack to the output
                 output.add(stack.pop().toString());
                 break;
 
@@ -170,19 +204,21 @@ public class VirtualMachine {
                 }
                 break;
 
-            case RET:
             case HALT:
-                // jumping  to the end to stop the loop
+                // jumping to the end to stop the loop
                 pc = instructions.size();
                 break;
         }
     }
 
-    // from this toDouble fn we make sure that we treat all numeric types as dobuble for math 
-    // operations 
+    // from this toDouble fn we make sure that we treat all numeric types as dobuble
+    // for math
+    // operations
     private double toDouble(Object obj) {
-        if (obj instanceof Double) return (Double) obj;
-        if (obj instanceof Integer) return ((Integer) obj).doubleValue();
+        if (obj instanceof Double)
+            return (Double) obj;
+        if (obj instanceof Integer)
+            return ((Integer) obj).doubleValue();
         if (obj instanceof String) {
             try {
                 return Double.parseDouble((String) obj);
